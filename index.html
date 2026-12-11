@@ -865,15 +865,59 @@ function cleanStress(text) {
   return text.replace(/\u0301/g, '');
 }
 
+window._activeUtterances = [];
+let cachedRuVoice = null;
+
+function resolveRussianVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices || !voices.length) return cachedRuVoice;
+  cachedRuVoice =
+    voices.find(v => v.lang && v.lang.toLowerCase() === 'ru-ru') ||
+    voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ru')) ||
+    cachedRuVoice;
+  return cachedRuVoice;
+}
+
+if ('speechSynthesis' in window) {
+  resolveRussianVoice();
+  if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+    window.speechSynthesis.onvoiceschanged = resolveRussianVoice;
+  }
+}
+
 function speakRussian(texts, rate = 0.88) {
   if (!('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
+  const synth = window.speechSynthesis;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  if (synth.paused) {
+    synth.resume();
+  }
+  if (!isIOS || synth.speaking || synth.pending) {
+    synth.cancel();
+  }
+
   const list = Array.isArray(texts) ? texts : [texts];
+  const voice = resolveRussianVoice();
+  window._activeUtterances = [];
+
   list.forEach((t, i) => {
     const utter = new SpeechSynthesisUtterance(cleanStress(t));
     utter.lang = 'ru-RU';
+    if (voice) {
+      utter.voice = voice;
+    }
     utter.rate = i === 0 ? 0.85 : rate;
-    window.speechSynthesis.speak(utter);
+    utter.onend = () => {
+      window._activeUtterances = window._activeUtterances.filter(u => u !== utter);
+    };
+    utter.onerror = () => {
+      window._activeUtterances = window._activeUtterances.filter(u => u !== utter);
+    };
+    window._activeUtterances.push(utter);
+    synth.speak(utter);
   });
 }
 

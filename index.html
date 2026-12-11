@@ -770,6 +770,129 @@
     transform: translateX(18px);
   }
 
+
+  .translit-text {
+    font-size: 15px;
+    font-weight: 500;
+    color: #93c5fd;
+    font-style: italic;
+    margin-top: 4px;
+    letter-spacing: 0.01em;
+  }
+
+  .ex-translit {
+    font-size: 12px;
+    color: #7dd3fc;
+    font-style: italic;
+    margin-bottom: 2px;
+  }
+
+  .stress-vowel {
+    color: #fbbf24;
+    text-decoration: underline;
+    text-decoration-color: rgba(251, 191, 36, 0.55);
+    text-underline-offset: 3px;
+  }
+
+  .search-row {
+    grid-column: 1 / -1;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-input {
+    width: 100%;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 34px 8px 12px;
+    font-size: 13px;
+    outline: none;
+    user-select: text;
+  }
+
+  .search-input::placeholder {
+    color: var(--muted);
+  }
+
+  .search-input:focus {
+    border-color: var(--accent);
+  }
+
+  .search-clear {
+    position: absolute;
+    right: 8px;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  .study-type-switch.three-cols {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .dictation-box {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .dictation-input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .dictation-input {
+    flex: 1;
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+    outline: none;
+    user-select: text;
+  }
+
+  .dictation-input:focus {
+    border-color: var(--accent);
+  }
+
+  .dictation-input.ok {
+    border-color: var(--green);
+    background: var(--green-soft);
+  }
+
+  .dictation-input.err {
+    border-color: var(--red);
+    background: var(--red-soft);
+  }
+
+  .dictation-feedback {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .pill.daily {
+    color: #38bdf8;
+  }
+
+  .quick-toggles {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
   .toast.show {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
@@ -787,16 +910,22 @@
     </div>
   </div>
   <div class="header-right">
+    <div class="pill daily" title="Repasadas hoy (meta diaria)">🔥 <span id="dailyCount">0</span>/<span id="dailyGoalLabel">20</span></div>
     <div class="pill review" title="Por repasar">★ <span id="reviewCount">0</span></div>
     <div class="pill mastered" title="Dominadas">✓ <span id="masteredCount">0</span></div>
-    <button class="icon-btn" id="openBackupBtn" title="Respaldar o restaurar progreso">⚙️</button>
+    <button class="icon-btn" id="openBackupBtn" title="Ajustes, audio y respaldo">⚙️</button>
   </div>
 </header>
 
 <section class="controls-bar">
-  <div class="study-type-switch">
+  <div class="study-type-switch three-cols">
     <button class="type-btn active" data-appmode="FLASHCARD">🗂️ Tarjetas</button>
-    <button class="type-btn" data-appmode="QUIZ">🎯 Quiz (4 opciones)</button>
+    <button class="type-btn" data-appmode="QUIZ">🎯 Quiz</button>
+    <button class="type-btn" data-appmode="DICTATION">🎧 Dictado</button>
+  </div>
+  <div class="search-row">
+    <input type="text" class="search-input" id="searchInput" placeholder="🔍 Buscar palabra o frase en ruso o inglés..." autocomplete="off" autocorrect="off" spellcheck="false">
+    <button class="search-clear hidden" id="searchClearBtn" title="Limpiar búsqueda">✕</button>
   </div>
   <div class="select-wrap">
     <select id="categorySelect" aria-label="Categoría">
@@ -820,8 +949,10 @@
 <main>
   <div class="voice-status-bar">
     <span class="voice-badge" id="voiceStatusBadge">🔊 Voz RU: verificando...</span>
-    <div style="display:flex; align-items:center; gap:6px;">
-      <button class="chip-btn active" id="stressToggleBtn" title="Mostrar u ocultar tildes de acentuación">а́ / а</button>
+    <div class="quick-toggles">
+      <button class="chip-btn active" id="stressToggleBtn" title="Resaltar vocal tónica">а́</button>
+      <button class="chip-btn" id="translitToggleBtn" title="Mostrar pronunciación fonética para español">FON</button>
+      <button class="chip-btn" id="autoPlayToggleBtn" title="Reproducir audio automáticamente">Auto 🔊</button>
       <div class="mini-chip-group" id="speedGroup" title="Velocidad de voz">
         <button class="chip-btn" data-rate="0.72">0.75x</button>
         <button class="chip-btn active" data-rate="0.88">0.9x</button>
@@ -853,7 +984,9 @@
     <div class="card-center">
       <div class="prompt-label" id="promptLabel">¿Cómo se dice en ruso?</div>
       <div class="main-word" id="frontText">I</div>
+      <div class="translit-text hidden" id="frontTranslit"></div>
       <div class="sub-word hidden" id="backText">я</div>
+      <div class="translit-text hidden" id="backTranslit"></div>
 
       <div class="audio-row" id="audioControls">
         <button class="audio-btn" id="speakWordBtn">🔊 Palabra</button>
@@ -864,11 +997,21 @@
       <!-- Opciones de Quiz -->
       <div class="quiz-options hidden" id="quizOptionsBox"></div>
 
+      <!-- Modo Dictado -->
+      <div class="dictation-box hidden" id="dictationBox">
+        <div class="dictation-input-row">
+          <input type="text" class="dictation-input" id="dictationInput" placeholder="Escribe en ruso (o deja vacío y pulsa Comprobar)..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="dictation-feedback hidden" id="dictationFeedback"></div>
+        <button class="btn-primary" style="padding:12px; font-size:14px;" id="checkDictationBtn">Comprobar dictado</button>
+      </div>
+
       <!-- Ejemplos -->
       <div class="examples-box hidden" id="examplesBox">
         <div class="example-item">
           <div>
             <div class="ex-ru" id="ex1Ru">Я из Фра́нции.</div>
+            <div class="ex-translit hidden" id="ex1Translit"></div>
             <div class="ex-en" id="ex1En">I'm from France.</div>
           </div>
           <button class="mini-play" id="playEx1Btn" title="Escuchar frase 1">▶</button>
@@ -876,6 +1019,7 @@
         <div class="example-item">
           <div>
             <div class="ex-ru" id="ex2Ru">Мне о́чень хо́лодно.</div>
+            <div class="ex-translit hidden" id="ex2Translit"></div>
             <div class="ex-en" id="ex2En">I'm very cold.</div>
           </div>
           <button class="mini-play" id="playEx2Btn" title="Escuchar frase 2">▶</button>
@@ -927,10 +1071,36 @@
     </div>
     <div class="modal-row">
       <div>
-        <strong style="display:block;">Mostrar tildes de acento (а́)</strong>
-        <span style="font-size:11px; color:var(--muted);">Ayuda visual para sílaba tónica</span>
+        <strong style="display:block;">Resaltar sílaba tónica (а́)</strong>
+        <span style="font-size:11px; color:var(--muted);">Marca con color y tilde la vocal acentuada</span>
       </div>
       <button class="switch-toggle on" id="modalStressSwitch" aria-label="Alternar tildes"></button>
+    </div>
+    <div class="modal-row">
+      <div>
+        <strong style="display:block;">Pronunciación fonética (FON)</strong>
+        <span style="font-size:11px; color:var(--muted);">Cómo suena realmente (akanie, tildes y sonidos en español)</span>
+      </div>
+      <button class="switch-toggle" id="modalTranslitSwitch" aria-label="Alternar transliteración"></button>
+    </div>
+    <div class="modal-row">
+      <div>
+        <strong style="display:block;">Auto-play de audio</strong>
+        <span style="font-size:11px; color:var(--muted);">Reproduce al pasar tarjeta o revelar respuesta</span>
+      </div>
+      <button class="switch-toggle" id="modalAutoPlaySwitch" aria-label="Alternar auto-play"></button>
+    </div>
+    <div class="modal-row">
+      <div>
+        <strong style="display:block;">Meta diaria de estudio</strong>
+        <span id="modalDailySummary" style="font-size:11px; color:var(--muted);">Hoy: 0 tarjetas repasadas</span>
+      </div>
+      <select id="dailyGoalSelect" style="width:auto; padding:6px 26px 6px 10px; font-size:12px;">
+        <option value="10">10 / día</option>
+        <option value="20" selected>20 / día</option>
+        <option value="30">30 / día</option>
+        <option value="50">50 / día</option>
+      </select>
     </div>
     <div class="modal-row">
       <div>
@@ -959,10 +1129,41 @@ const DATA = {"categories":["Body & Health","City, Travel & Transport","Describi
 const STORAGE_KEY = 'ruso500_progress_v1';
 const MISSES_KEY = 'ruso500_misses_v1';
 const PREFS_KEY = 'ruso500_prefs_v1';
+const DAILY_KEY = 'ruso500_daily_v1';
 
 let progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
 let misses = JSON.parse(localStorage.getItem(MISSES_KEY) || '{}');
-let prefs = Object.assign({ showStress: true, speechRate: 0.88 }, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'));
+let prefs = Object.assign({
+  showStress: true,
+  showTranslit: false,
+  autoPlay: false,
+  speechRate: 0.88,
+  dailyGoal: 20
+}, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'));
+
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+let dailyStats = JSON.parse(localStorage.getItem(DAILY_KEY) || 'null');
+if (!dailyStats || dailyStats.date !== getTodayStr()) {
+  dailyStats = { date: getTodayStr(), count: 0, celebrated: false };
+  localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStats));
+}
+
+function recordDailyPractice() {
+  const today = getTodayStr();
+  if (dailyStats.date !== today) {
+    dailyStats = { date: today, count: 0, celebrated: false };
+  }
+  dailyStats.count++;
+  if (!dailyStats.celebrated && dailyStats.count >= prefs.dailyGoal) {
+    dailyStats.celebrated = true;
+    setTimeout(() => showToast(`🎉 ¡Meta diaria cumplida (${dailyStats.count}/${prefs.dailyGoal})!`), 400);
+  }
+  localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStats));
+}
 
 // Grammar & usage notes for key tricky Russian words (by word ID)
 const GRAMMAR_NOTES = {
@@ -1011,10 +1212,11 @@ const GRAMMAR_NOTES = {
 };
 
 let state = {
-  appMode: 'FLASHCARD', // FLASHCARD or QUIZ
+  appMode: 'FLASHCARD', // FLASHCARD, QUIZ, or DICTATION
   category: 'ALL',
   direction: 'RU_EN',   // EN_RU or RU_EN
   filter: 'ALL',        // ALL, REVIEW, HARD, UNSEEN
+  searchQuery: '',
   deck: [],
   index: 0,
   step: 'FRONT',        // FRONT -> STUDY -> GRADE
@@ -1022,14 +1224,19 @@ let state = {
   quizAnswered: false,
   quizSelectedId: null,
   quizHits: 0,
-  quizMisses: 0
+  quizMisses: 0,
+  dictationChecked: false
 };
 
 // Elements
 const categorySelect = document.getElementById('categorySelect');
 const directionSelect = document.getElementById('directionSelect');
+const searchInput = document.getElementById('searchInput');
+const searchClearBtn = document.getElementById('searchClearBtn');
 const typeBtns = document.querySelectorAll('.type-btn');
 const modeTabs = document.querySelectorAll('.mode-tab');
+const dailyCountEl = document.getElementById('dailyCount');
+const dailyGoalLabel = document.getElementById('dailyGoalLabel');
 const reviewCountEl = document.getElementById('reviewCount');
 const masteredCountEl = document.getElementById('masteredCount');
 const subtitleText = document.getElementById('subtitleText');
@@ -1047,16 +1254,24 @@ const cardStatusBadge = document.getElementById('cardStatusBadge');
 const cardMissesBadge = document.getElementById('cardMissesBadge');
 const promptLabel = document.getElementById('promptLabel');
 const frontText = document.getElementById('frontText');
+const frontTranslit = document.getElementById('frontTranslit');
 const backText = document.getElementById('backText');
+const backTranslit = document.getElementById('backTranslit');
 const speakWordBtn = document.getElementById('speakWordBtn');
 const speakAllBtn = document.getElementById('speakAllBtn');
 const speakAll2Btn = document.getElementById('speakAll2Btn');
 const quizOptionsBox = document.getElementById('quizOptionsBox');
+const dictationBox = document.getElementById('dictationBox');
+const dictationInput = document.getElementById('dictationInput');
+const dictationFeedback = document.getElementById('dictationFeedback');
+const checkDictationBtn = document.getElementById('checkDictationBtn');
 const examplesBox = document.getElementById('examplesBox');
 const grammarTipBox = document.getElementById('grammarTipBox');
 const ex1Ru = document.getElementById('ex1Ru');
+const ex1Translit = document.getElementById('ex1Translit');
 const ex1En = document.getElementById('ex1En');
 const ex2Ru = document.getElementById('ex2Ru');
+const ex2Translit = document.getElementById('ex2Translit');
 const ex2En = document.getElementById('ex2En');
 
 const showAnswerBtn = document.getElementById('showAnswerBtn');
@@ -1066,7 +1281,13 @@ const gradePhaseRow = document.getElementById('gradePhaseRow');
 const voiceStatusBadge = document.getElementById('voiceStatusBadge');
 const modalVoiceDetail = document.getElementById('modalVoiceDetail');
 const stressToggleBtn = document.getElementById('stressToggleBtn');
+const translitToggleBtn = document.getElementById('translitToggleBtn');
+const autoPlayToggleBtn = document.getElementById('autoPlayToggleBtn');
 const modalStressSwitch = document.getElementById('modalStressSwitch');
+const modalTranslitSwitch = document.getElementById('modalTranslitSwitch');
+const modalAutoPlaySwitch = document.getElementById('modalAutoPlaySwitch');
+const dailyGoalSelect = document.getElementById('dailyGoalSelect');
+const modalDailySummary = document.getElementById('modalDailySummary');
 const speedBtns = document.querySelectorAll('#speedGroup .chip-btn');
 
 // Populate categories
@@ -1082,8 +1303,197 @@ function cleanStress(text) {
   return text.replace(/\u0301/g, '');
 }
 
-function formatRuDisplay(text) {
-  return prefs.showStress ? text : cleanStress(text);
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// Render Russian text with highlighted stressed vowel (or clean without stress marks)
+function renderRuHtml(text) {
+  if (!prefs.showStress) {
+    return escapeHtml(cleanStress(text));
+  }
+  const escaped = escapeHtml(text);
+  // Highlight any character followed by combining acute accent ́, or letter ё/Ё
+  return escaped
+    .replace(/([а-яА-ЯёЁ])\u0301/g, '<span class="stress-vowel">$1\u0301</span>')
+    .replace(/([ёЁ])/g, '<span class="stress-vowel">$1</span>');
+}
+
+// Phonetic transcription tailored for Spanish speakers (akanie, ikanie, consonant devoicing, Spanish-friendly letters)
+const RU_PHONETIC_MAP = {
+  'а':'a','б':'b','в':'v','г':'g','д':'d','е':'ye','ё':'yo','ж':'sh','з':'z',
+  'и':'i','й':'i','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r',
+  'с':'s','т':'t','у':'u','ф':'f','х':'j','ц':'ts','ч':'ch','ш':'sh','щ':'shch',
+  'ъ':'','ы':'i','ь':'','э':'e','ю':'yu','я':'ya',
+  'А':'A','Б':'B','В':'V','Г':'G','Д':'D','Е':'Ye','Ё':'Yo','Ж':'Sh','З':'Z',
+  'И':'I','Й':'I','К':'K','Л':'L','М':'M','Н':'N','О':'O','П':'P','Р':'R',
+  'С':'S','Т':'T','У':'U','Ф':'F','Х':'J','Ц':'Ts','Ч':'Ch','Ш':'Sh','Щ':'Shch',
+  'Ъ':'','Ы':'I','Ь':'','Э':'E','Ю':'Yu','Я':'Ya'
+};
+
+const RU_VOWELS = 'аеёиоуыэюяАЕЁИОУЫЭЮЯ';
+const RU_CONSONANTS = 'бвгджзйклмнпрстфхцчшщБВГДЖЗЙКЛМНПРСТФХЦЧШЩ';
+const DEVOICE_MAP = {
+  'б':'п','в':'ф','г':'к','д':'т','ж':'ш','з':'с',
+  'Б':'П','В':'Ф','Г':'К','Д':'Т','Ж':'Ш','З':'С'
+};
+const VOICELESS_SET = new Set(['п','ф','к','т','ш','с','х','ц','ч','щ','П','Ф','К','Т','Ш','С','Х','Ц','Ч','Щ']);
+
+function transcribeWordForSpanish(rawWord) {
+  // Parse letters + combining stress mark (́) into tokens
+  const tokens = [];
+  for (let i = 0; i < rawWord.length; i++) {
+    const ch = rawWord[i];
+    if (ch === '\u0301' && tokens.length > 0) {
+      tokens[tokens.length - 1].stressed = true;
+    } else {
+      tokens.push({ ch, stressed: ch === 'ё' || ch === 'Ё' });
+    }
+  }
+
+  const lowerPlain = tokens.map(t => t.ch.toLowerCase()).join('');
+  // Common irregular/pronunciation exceptions
+  if (lowerPlain === 'что') {
+    const cap = tokens[0].ch === 'Ч';
+    return cap ? 'Shto' : 'shto';
+  }
+  if (lowerPlain === 'чтобы' || lowerPlain === 'чтоб') {
+    const cap = tokens[0].ch === 'Ч';
+    const base = lowerPlain === 'чтобы' ? 'shtóbi' : 'shtop';
+    return cap ? base[0].toUpperCase() + base.slice(1) : base;
+  }
+  if (lowerPlain === 'его' && tokens[2] && tokens[2].stressed) {
+    return tokens[0].ch === 'Е' ? 'Yevó' : 'yevó';
+  }
+  if (lowerPlain === 'сегодня') {
+    return tokens[0].ch === 'С' ? 'Sivódnia' : 'sivódnia';
+  }
+  if (lowerPlain === 'пожалуйста') {
+    return tokens[0].ch === 'П' ? 'Pazhálusta' : 'pazhálusta';
+  }
+  if (lowerPlain === 'здравствуйте') {
+    return tokens[0].ch === 'З' ? 'Zdrástvuite' : 'zdrástvuite';
+  }
+  if (lowerPlain === 'солнце') {
+    return tokens[0].ch === 'С' ? 'Sóntse' : 'sóntse';
+  }
+  if (lowerPlain === 'счастливый' || lowerPlain === 'счастливого') {
+    const cap = tokens[0].ch === 'С';
+    const res = lowerPlain === 'счастливый' ? 'shchaslívi' : 'shchaslívava';
+    return cap ? res[0].toUpperCase() + res.slice(1) : res;
+  }
+
+  // Count vowels and find stressed vowel index
+  const vowelIndices = [];
+  let stressedVowelPos = -1;
+  tokens.forEach((t, idx) => {
+    if (RU_VOWELS.includes(t.ch)) {
+      if (t.stressed) stressedVowelPos = idx;
+      vowelIndices.push(idx);
+    }
+  });
+  // Single-vowel words carry stress on that vowel (except single-letter clitics в/к/с/о/у/и)
+  if (stressedVowelPos === -1 && vowelIndices.length === 1 && tokens.length > 1) {
+    stressedVowelPos = vowelIndices[0];
+    tokens[stressedVowelPos].stressed = true;
+  }
+
+  let out = '';
+  for (let i = 0; i < tokens.length; i++) {
+    let { ch, stressed } = tokens[i];
+    const low = ch.toLowerCase();
+    const isUpper = ch !== low;
+    const prevCh = i > 0 ? tokens[i - 1].ch : '';
+    const nextCh = i < tokens.length - 1 ? tokens[i + 1].ch : '';
+    const prevIsCons = prevCh && RU_CONSONANTS.includes(prevCh) && prevCh.toLowerCase() !== 'й';
+
+    // Genitive endings -ого / -его -> -ovo / -yevo (-ava / -yiva when unstressed)
+    if (low === 'г' && i >= 1 && i + 1 < tokens.length) {
+      const pLow = prevCh.toLowerCase();
+      const nLow = nextCh.toLowerCase();
+      const afterNextLow = i + 2 < tokens.length ? tokens[i + 2].ch.toLowerCase() : '';
+      if ((pLow === 'о' || pLow === 'е') && nLow === 'о' && (i + 1 === tokens.length - 1 || afterNextLow === 'й' || afterNextLow === 'м')) {
+        out += isUpper ? 'V' : 'v';
+        continue;
+      }
+    }
+
+    // Final consonant devoicing & regressive devoicing before voiceless consonants
+    if (DEVOICE_MAP[ch]) {
+      const isWordEnd = (i === tokens.length - 1) || (i === tokens.length - 2 && tokens[tokens.length - 1].ch.toLowerCase() === 'ь');
+      if (isWordEnd || (nextCh && VOICELESS_SET.has(nextCh))) {
+        ch = DEVOICE_MAP[ch];
+      }
+    }
+
+    // Vowel reduction (Akanie & Ikanie) when unstressed
+    if (RU_VOWELS.includes(ch) && !stressed && stressedVowelPos !== -1) {
+      if (low === 'о') {
+        // Unstressed 'о' reduces to 'a' (e.g., хорошо́ -> jarashó, молоко́ -> malakó)
+        out += isUpper ? 'A' : 'a';
+        continue;
+      }
+      if (low === 'е') {
+        // Unstressed 'е' reduces toward 'i' (yi at start/after vowel, i after consonant)
+        if (prevIsCons) {
+          out += isUpper ? 'I' : 'i';
+        } else {
+          out += isUpper ? 'Yi' : 'yi';
+        }
+        continue;
+      }
+      if (low === 'я') {
+        // Unstressed 'я' reduces toward 'ya' / 'ia' (or 'yi' in pre-tonic syllables)
+        if (prevIsCons) {
+          out += isUpper ? 'Ia' : 'ia';
+        } else {
+          out += isUpper ? 'Ya' : 'ya';
+        }
+        continue;
+      }
+    }
+
+    // Softened 'е', 'ё', 'ю', 'я' after consonants for Spanish readers (ia/iu/io/e instead of ya/yu/yo/ye)
+    if (prevIsCons) {
+      if (low === 'е') {
+        out += stressed ? (isUpper ? 'É' : 'é') : (isUpper ? 'E' : 'e');
+        continue;
+      }
+      if (low === 'ё') {
+        out += isUpper ? 'Ió' : 'ió';
+        continue;
+      }
+      if (low === 'ю') {
+        out += stressed ? (isUpper ? 'Iú' : 'iú') : (isUpper ? 'Iu' : 'iu');
+        continue;
+      }
+      if (low === 'я') {
+        out += stressed ? (isUpper ? 'Iá' : 'iá') : (isUpper ? 'Ia' : 'ia');
+        continue;
+      }
+    }
+
+    // Standard mapping + Spanish acute accent on stressed vowel
+    let mapped = (RU_PHONETIC_MAP[ch] !== undefined) ? RU_PHONETIC_MAP[ch] : ch;
+    if (stressed) {
+      mapped = mapped
+        .replace(/a/g, 'á').replace(/A/g, 'Á')
+        .replace(/e/g, 'é').replace(/E/g, 'É')
+        .replace(/i/g, 'í').replace(/I/g, 'Í')
+        .replace(/o/g, 'ó').replace(/O/g, 'Ó')
+        .replace(/u/g, 'ú').replace(/U/g, 'Ú');
+    }
+    out += mapped;
+  }
+
+  return out;
+}
+
+function transliterateRu(text) {
+  return text.replace(/[а-яА-ЯёЁ\u0301]+/g, (word) => transcribeWordForSpanish(word));
 }
 
 function savePrefs() {
@@ -1092,8 +1502,14 @@ function savePrefs() {
 
 function syncPrefControls() {
   stressToggleBtn.classList.toggle('active', prefs.showStress);
-  stressToggleBtn.textContent = prefs.showStress ? 'а́ ON' : 'а OFF';
+  translitToggleBtn.classList.toggle('active', prefs.showTranslit);
+  autoPlayToggleBtn.classList.toggle('active', prefs.autoPlay);
+
   modalStressSwitch.classList.toggle('on', prefs.showStress);
+  modalTranslitSwitch.classList.toggle('on', prefs.showTranslit);
+  modalAutoPlaySwitch.classList.toggle('on', prefs.autoPlay);
+  dailyGoalSelect.value = String(prefs.dailyGoal);
+
   speedBtns.forEach(btn => {
     btn.classList.toggle('active', Math.abs(parseFloat(btn.dataset.rate) - prefs.speechRate) < 0.03);
   });
@@ -1127,11 +1543,11 @@ function resolveRussianVoice() {
   fallbackVoice = voices.find(v => v.default) || voices[0] || null;
 
   if (cachedRuVoice) {
-    voiceStatusBadge.textContent = `✓ Voz: ${cachedRuVoice.name}`;
+    voiceStatusBadge.textContent = `✓ ${cachedRuVoice.name}`;
     voiceStatusBadge.className = 'voice-badge ok';
     modalVoiceDetail.textContent = `Voz rusa activa: ${cachedRuVoice.name} (${cachedRuVoice.lang})`;
   } else {
-    voiceStatusBadge.textContent = '⚠️ Voz RU no instalada (usando respaldo)';
+    voiceStatusBadge.textContent = '⚠️ Voz RU respaldo';
     voiceStatusBadge.className = 'voice-badge warn';
     modalVoiceDetail.textContent = 'No se detectó voz ru-RU. Descárgala en Ajustes > Accesibilidad > Contenido leído > Voces > Ruso.';
   }
@@ -1172,7 +1588,6 @@ function speakRussian(texts, customRate = null) {
       utter.voice = ruVoice;
       utter.lang = ruVoice.lang || 'ru-RU';
     } else {
-      // Fallback: still request ru-RU, and if iOS rejects without voice, retry once with fallbackVoice
       utter.lang = 'ru-RU';
     }
     utter.rate = i === 0 ? Math.max(0.65, baseRate - 0.03) : baseRate;
@@ -1213,6 +1628,12 @@ function updateStats() {
   reviewCountEl.textContent = review;
   quizHitsEl.textContent = state.quizHits;
   quizMissesEl.textContent = state.quizMisses;
+
+  const today = getTodayStr();
+  const todayCount = (dailyStats && dailyStats.date === today) ? dailyStats.count : 0;
+  dailyCountEl.textContent = todayCount;
+  dailyGoalLabel.textContent = prefs.dailyGoal;
+  modalDailySummary.textContent = `Hoy: ${todayCount} de ${prefs.dailyGoal} tarjetas repasadas`;
 }
 
 function shuffleArray(arr) {
@@ -1225,7 +1646,6 @@ function shuffleArray(arr) {
 }
 
 function weightedShuffleByMisses(arr) {
-  // Words with more misses get higher chance of appearing earlier
   return arr
     .map(item => {
       const m = misses[item[0]] || 0;
@@ -1242,11 +1662,11 @@ function generateQuizOptions(targetWord) {
   const pool = [...shuffleArray(sameCat), ...shuffleArray(others)];
 
   const chosen = [targetWord];
-  const seenLabels = new Set([state.direction === 'EN_RU' ? formatRuDisplay(targetWord[1]) : targetWord[2]]);
+  const seenLabels = new Set([state.direction === 'EN_RU' ? cleanStress(targetWord[1]) : targetWord[2]]);
 
   for (const candidate of pool) {
     if (chosen.length >= 4) break;
-    const label = state.direction === 'EN_RU' ? formatRuDisplay(candidate[1]) : candidate[2];
+    const label = state.direction === 'EN_RU' ? cleanStress(candidate[1]) : candidate[2];
     if (!seenLabels.has(label)) {
       seenLabels.add(label);
       chosen.push(candidate);
@@ -1255,16 +1675,32 @@ function generateQuizOptions(targetWord) {
   return shuffleArray(chosen);
 }
 
-function prepareCardState() {
+function prepareCardState(triggerAutoPlay = false) {
   state.step = 'FRONT';
   state.quizAnswered = false;
   state.quizSelectedId = null;
+  state.dictationChecked = false;
+  dictationInput.value = '';
+  dictationInput.className = 'dictation-input';
+  dictationInput.disabled = false;
+  dictationFeedback.classList.add('hidden');
+
   if (state.appMode === 'QUIZ' && state.deck.length > 0) {
     state.quizOptions = generateQuizOptions(state.deck[state.index]);
+  }
+
+  if (triggerAutoPlay && prefs.autoPlay && state.deck.length > 0) {
+    const w = state.deck[state.index];
+    if (state.appMode === 'DICTATION' || state.direction === 'RU_EN') {
+      speakRussian(w[1]);
+    }
   }
 }
 
 function rebuildDeck(keepCurrentId = null) {
+  const q = state.searchQuery.trim().toLowerCase();
+  const qClean = cleanStress(q);
+
   let filtered = DATA.words.filter(w => {
     const id = w[0];
     const catIdx = w[7];
@@ -1274,6 +1710,18 @@ function rebuildDeck(keepCurrentId = null) {
     if (state.filter === 'REVIEW' && status !== 'review') return false;
     if (state.filter === 'HARD' && missCount === 0) return false;
     if (state.filter === 'UNSEEN' && status) return false;
+
+    if (qClean) {
+      const ruClean = cleanStress(w[1]).toLowerCase();
+      const enLow = w[2].toLowerCase();
+      const p1Clean = cleanStress(w[3]).toLowerCase();
+      const p1En = w[4].toLowerCase();
+      const trLow = cleanStress(transliterateRu(w[1])).toLowerCase();
+      const idMatch = (`#${id}` === qClean || String(id) === qClean);
+      if (!ruClean.includes(qClean) && !enLow.includes(qClean) && !p1Clean.includes(qClean) && !p1En.includes(qClean) && !trLow.includes(qClean) && !idMatch) {
+        return false;
+      }
+    }
     return true;
   });
 
@@ -1291,7 +1739,7 @@ function rebuildDeck(keepCurrentId = null) {
   } else {
     state.index = 0;
   }
-  prepareCardState();
+  prepareCardState(false);
   renderCard();
 }
 
@@ -1300,9 +1748,12 @@ function renderQuizOptions(currentWord) {
   state.quizOptions.forEach(optWord => {
     const btn = document.createElement('button');
     btn.className = 'quiz-opt';
-    const label = state.direction === 'EN_RU' ? formatRuDisplay(optWord[1]) : optWord[2];
     const spanText = document.createElement('span');
-    spanText.textContent = label;
+    if (state.direction === 'EN_RU') {
+      spanText.innerHTML = renderRuHtml(optWord[1]);
+    } else {
+      spanText.textContent = optWord[2];
+    }
     btn.appendChild(spanText);
 
     if (state.quizAnswered) {
@@ -1330,6 +1781,7 @@ function handleQuizChoice(chosenWord, currentWord) {
   state.quizAnswered = true;
   state.quizSelectedId = chosenWord[0];
   const isCorrect = chosenWord[0] === currentWord[0];
+  recordDailyPractice();
 
   if (isCorrect) {
     state.quizHits++;
@@ -1346,6 +1798,50 @@ function handleQuizChoice(chosenWord, currentWord) {
   state.step = 'STUDY';
   renderCard();
   speakRussian([currentWord[1], currentWord[3]]);
+}
+
+function normalizeRussianInput(str) {
+  return cleanStress(str)
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/[.,!?¡¿"«»()—–-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function checkDictation() {
+  const w = getCurrentWord();
+  if (!w || state.dictationChecked) return;
+  state.dictationChecked = true;
+  dictationInput.disabled = true;
+  recordDailyPractice();
+
+  const userClean = normalizeRussianInput(dictationInput.value);
+  const expectedClean = normalizeRussianInput(w[1]);
+
+  dictationFeedback.classList.remove('hidden');
+  if (!userClean) {
+    dictationInput.classList.add('err');
+    dictationFeedback.style.color = 'var(--amber)';
+    dictationFeedback.textContent = `Respuesta: ${cleanStress(w[1])}`;
+  } else if (userClean === expectedClean) {
+    dictationInput.classList.add('ok');
+    dictationFeedback.style.color = 'var(--green)';
+    dictationFeedback.textContent = '✓ ¡Escritura exacta!';
+    showToast('✓ ¡Correcto!');
+  } else {
+    dictationInput.classList.add('err');
+    dictationFeedback.style.color = '#fca5a5';
+    dictationFeedback.textContent = `✕ Escribiste «${dictationInput.value.trim()}» → Correcto: ${cleanStress(w[1])}`;
+    misses[w[0]] = (misses[w[0]] || 0) + 1;
+    localStorage.setItem(MISSES_KEY, JSON.stringify(misses));
+    progress[w[0]] = 'review';
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  }
+
+  state.step = 'STUDY';
+  renderCard();
+  speakRussian([w[1], w[3]]);
 }
 
 function renderCard() {
@@ -1373,6 +1869,7 @@ function renderCard() {
   const catName = DATA.categories[catIdx];
   const status = progress[id];
   const missCount = misses[id] || 0;
+  const isRevealed = state.step !== 'FRONT';
 
   cardCounter.textContent = `${state.index + 1} / ${state.deck.length}`;
   progressFill.style.width = `${((state.index + 1) / state.deck.length) * 100}%`;
@@ -1397,37 +1894,59 @@ function renderCard() {
     cardStatusBadge.textContent = 'Nueva';
   }
 
-  if (state.direction === 'EN_RU') {
+  // Front & Back text + Transliteration
+  if (state.appMode === 'DICTATION') {
+    promptLabel.textContent = 'Escucha la palabra y escríbela en ruso';
+    frontText.textContent = isRevealed ? en : '🎧 Escucha y escribe';
+    frontTranslit.classList.add('hidden');
+    backText.innerHTML = renderRuHtml(ru);
+    backTranslit.textContent = transliterateRu(ru);
+    backTranslit.classList.toggle('hidden', !isRevealed || !prefs.showTranslit);
+  } else if (state.direction === 'EN_RU') {
     promptLabel.textContent = state.appMode === 'QUIZ' ? 'Selecciona la traducción en ruso' : '¿Cómo se dice en ruso?';
     frontText.textContent = en;
-    backText.textContent = formatRuDisplay(ru);
+    frontTranslit.classList.add('hidden');
+    backText.innerHTML = renderRuHtml(ru);
+    backTranslit.textContent = transliterateRu(ru);
+    backTranslit.classList.toggle('hidden', !isRevealed || !prefs.showTranslit);
   } else {
     promptLabel.textContent = state.appMode === 'QUIZ' ? 'Selecciona el significado correcto' : '¿Qué significa esta palabra?';
-    frontText.textContent = formatRuDisplay(ru);
+    frontText.innerHTML = renderRuHtml(ru);
+    frontTranslit.textContent = transliterateRu(ru);
+    frontTranslit.classList.toggle('hidden', !prefs.showTranslit);
     backText.textContent = en;
+    backTranslit.classList.add('hidden');
   }
 
-  ex1Ru.textContent = formatRuDisplay(p1);
+  ex1Ru.innerHTML = renderRuHtml(p1);
+  ex1Translit.textContent = transliterateRu(p1);
+  ex1Translit.classList.toggle('hidden', !prefs.showTranslit);
   ex1En.textContent = p1_en;
-  ex2Ru.textContent = formatRuDisplay(p2);
+
+  ex2Ru.innerHTML = renderRuHtml(p2);
+  ex2Translit.textContent = transliterateRu(p2);
+  ex2Translit.classList.toggle('hidden', !prefs.showTranslit);
   ex2En.textContent = p2_en;
 
   const tip = GRAMMAR_NOTES[id];
-  if (tip && state.step !== 'FRONT') {
+  if (tip && isRevealed) {
     grammarTipBox.innerHTML = `<strong>💡 Nota rápida:</strong> ${tip}`;
     grammarTipBox.classList.remove('hidden');
   } else {
     grammarTipBox.classList.add('hidden');
   }
 
-  const isRevealed = state.step !== 'FRONT';
+  // Mode-specific visibility
+  quizOptionsBox.classList.toggle('hidden', state.appMode !== 'QUIZ');
+  dictationBox.classList.toggle('hidden', state.appMode !== 'DICTATION');
 
   if (state.appMode === 'QUIZ') {
-    quizOptionsBox.classList.remove('hidden');
     renderQuizOptions(w);
     showAnswerBtn.classList.add('hidden');
+  } else if (state.appMode === 'DICTATION') {
+    showAnswerBtn.classList.add('hidden');
+    checkDictationBtn.classList.toggle('hidden', isRevealed);
   } else {
-    quizOptionsBox.classList.add('hidden');
     showAnswerBtn.classList.toggle('hidden', isRevealed);
   }
 
@@ -1435,7 +1954,7 @@ function renderCard() {
   examplesBox.classList.toggle('hidden', !isRevealed);
   speakAllBtn.classList.toggle('hidden', !isRevealed);
   speakAll2Btn.classList.toggle('hidden', !isRevealed);
-  speakWordBtn.classList.toggle('hidden', !isRevealed && state.direction !== 'RU_EN');
+  speakWordBtn.classList.toggle('hidden', !isRevealed && state.direction !== 'RU_EN' && state.appMode !== 'DICTATION');
 
   reviewPhaseRow.classList.toggle('hidden', state.step !== 'STUDY');
   gradePhaseRow.classList.toggle('hidden', state.step !== 'GRADE');
@@ -1448,9 +1967,18 @@ function getCurrentWord() {
 // Event Listeners
 showAnswerBtn.addEventListener('click', () => {
   state.step = 'STUDY';
+  recordDailyPractice();
   renderCard();
   const w = getCurrentWord();
   if (w) speakRussian([w[1], w[3]]);
+});
+
+checkDictationBtn.addEventListener('click', checkDictation);
+dictationInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    checkDictation();
+  }
 });
 
 document.getElementById('replayAnswerBtn').addEventListener('click', () => {
@@ -1503,7 +2031,7 @@ function saveAndAdvance(status) {
     rebuildDeck();
   } else {
     state.index = (state.index + 1) % state.deck.length;
-    prepareCardState();
+    prepareCardState(true);
     renderCard();
   }
 }
@@ -1514,14 +2042,14 @@ document.getElementById('reviewLaterBtn').addEventListener('click', () => saveAn
 function goPrev() {
   if (state.deck.length === 0) return;
   state.index = (state.index - 1 + state.deck.length) % state.deck.length;
-  prepareCardState();
+  prepareCardState(true);
   renderCard();
 }
 
 function goNext() {
   if (state.deck.length === 0) return;
   state.index = (state.index + 1) % state.deck.length;
-  prepareCardState();
+  prepareCardState(true);
   renderCard();
 }
 
@@ -1535,8 +2063,22 @@ document.getElementById('randomBtn').addEventListener('click', () => {
     nextIdx = Math.floor(Math.random() * state.deck.length);
   }
   state.index = nextIdx;
-  prepareCardState();
+  prepareCardState(true);
   renderCard();
+});
+
+// Search bar listeners
+searchInput.addEventListener('input', (e) => {
+  state.searchQuery = e.target.value;
+  searchClearBtn.classList.toggle('hidden', !state.searchQuery);
+  rebuildDeck();
+});
+
+searchClearBtn.addEventListener('click', () => {
+  searchInput.value = '';
+  state.searchQuery = '';
+  searchClearBtn.classList.add('hidden');
+  rebuildDeck();
 });
 
 // Touch Swipe Gestures on Card (Left = Next, Right = Prev)
@@ -1585,16 +2127,41 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Stress toggle & Speed controls
+// Stress, Transliteration, Auto-Play & Speed controls
 function toggleStress() {
   prefs.showStress = !prefs.showStress;
   savePrefs();
   renderCard();
-  showToast(prefs.showStress ? 'Tildes activadas (а́)' : 'Tildes ocultas (а)');
+  showToast(prefs.showStress ? 'Acento visual activado (а́)' : 'Acento visual oculto');
+}
+
+function toggleTranslit() {
+  prefs.showTranslit = !prefs.showTranslit;
+  savePrefs();
+  renderCard();
+  showToast(prefs.showTranslit ? 'Pronunciación fonética activada' : 'Pronunciación fonética oculta');
+}
+
+function toggleAutoPlay() {
+  prefs.autoPlay = !prefs.autoPlay;
+  savePrefs();
+  syncPrefControls();
+  showToast(prefs.autoPlay ? 'Auto-play activado 🔊' : 'Auto-play desactivado');
 }
 
 stressToggleBtn.addEventListener('click', toggleStress);
 modalStressSwitch.addEventListener('click', toggleStress);
+translitToggleBtn.addEventListener('click', toggleTranslit);
+modalTranslitSwitch.addEventListener('click', toggleTranslit);
+autoPlayToggleBtn.addEventListener('click', toggleAutoPlay);
+modalAutoPlaySwitch.addEventListener('click', toggleAutoPlay);
+
+dailyGoalSelect.addEventListener('change', (e) => {
+  prefs.dailyGoal = Number(e.target.value) || 20;
+  savePrefs();
+  updateStats();
+  showToast(`Meta diaria: ${prefs.dailyGoal} tarjetas`);
+});
 
 speedBtns.forEach(btn => {
   btn.addEventListener('click', () => {
@@ -1612,6 +2179,9 @@ typeBtns.forEach(btn => {
     btn.classList.add('active');
     state.appMode = btn.dataset.appmode;
     rebuildDeck(getCurrentWord() ? getCurrentWord()[0] : null);
+    if (state.appMode === 'DICTATION' && getCurrentWord()) {
+      speakRussian(getCurrentWord()[1]);
+    }
   });
 });
 
@@ -1623,7 +2193,7 @@ categorySelect.addEventListener('change', (e) => {
 
 directionSelect.addEventListener('change', (e) => {
   state.direction = e.target.value;
-  prepareCardState();
+  prepareCardState(false);
   renderCard();
 });
 
@@ -1647,6 +2217,7 @@ document.getElementById('testVoiceBtn').addEventListener('click', () => {
 
 document.getElementById('openBackupBtn').addEventListener('click', () => {
   resolveRussianVoice();
+  updateStats();
   backupTextarea.value = JSON.stringify({ progress, misses });
   backupModal.classList.remove('hidden');
 });
@@ -1676,7 +2247,6 @@ document.getElementById('importBackupBtn').addEventListener('click', () => {
       progress = parsed.progress;
       misses = (parsed.misses && typeof parsed.misses === 'object') ? parsed.misses : misses;
     } else {
-      // Backwards-compatible with v1/v2/v3 flat progress JSON
       progress = parsed;
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
@@ -1719,7 +2289,7 @@ document.getElementById('resetProgressBtn').addEventListener('click', () => {
 
   if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
     const swCode = `
-      const CACHE_NAME = 'ruso500-offline-v4';
+      const CACHE_NAME = 'ruso500-offline-v5';
       self.addEventListener('install', (e) => {
         self.skipWaiting();
         e.waitUntil(

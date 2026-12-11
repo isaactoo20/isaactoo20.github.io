@@ -805,8 +805,8 @@
   </div>
   <div class="select-wrap">
     <select id="directionSelect" aria-label="Dirección">
-      <option value="EN_RU">Inglés → Ruso</option>
       <option value="RU_EN">Ruso → Inglés</option>
+      <option value="EN_RU">Inglés → Ruso</option>
     </select>
   </div>
   <div class="mode-tabs" style="grid-template-columns: repeat(4, 1fr);">
@@ -1013,7 +1013,7 @@ const GRAMMAR_NOTES = {
 let state = {
   appMode: 'FLASHCARD', // FLASHCARD or QUIZ
   category: 'ALL',
-  direction: 'EN_RU',   // EN_RU or RU_EN
+  direction: 'RU_EN',   // EN_RU or RU_EN
   filter: 'ALL',        // ALL, REVIEW, HARD, UNSEEN
   deck: [],
   index: 0,
